@@ -1052,12 +1052,21 @@ window.__egAccent()})();</script>
     bkt = { v: need <= 200 ? 200 : need <= 280 ? 280 : need <= 360 ? 360 : 400, t: t };
     return bkt.v;
   }
-  function coverSrc(g) { var e = coverEntry(g), b = bucketNow(); return (b && e.thumbs[b]) || origUrl(g); }
+  // miniatura guardada no IndexedDB (só existe no armazenamento local do navegador)
+  function storedThumb(g, e, b) {
+    if (!b || e.thumbs[b] || !backend || !backend.getThumb) return;
+    var bl = backend.getThumb(g.id, b);
+    if (bl) e.thumbs[b] = URL.createObjectURL(bl);
+  }
+  function coverSrc(g) { var e = coverEntry(g), b = bucketNow(); storedThumb(g, e, b); return (b && e.thumbs[b]) || origUrl(g); }
   function queueThumb(g) {
     var b = bucketNow(); if (!b || b >= 400) return;
-    var e = coverEntry(g); if (e.thumbs[b] || e.pend[b]) return;
+    var e = coverEntry(g); storedThumb(g, e, b);
+    if (e.thumbs[b]) { var im0 = document.querySelector('#grid img[data-cid="' + cssId(g.id) + '"]'); if (im0 && im0.src !== e.thumbs[b]) im0.src = e.thumbs[b]; return; }
+    if (e.pend[b]) return;
     e.pend[b] = true; tq.push({ g: g, b: b, sig: e.sig }); pumpThumbs();
   }
+  function cssId(id) { return (window.CSS && CSS.escape) ? CSS.escape(id) : String(id).replace(/["\\]/g, "\\$&"); }
   function pumpThumbs() {
     if (tBusy || !tq.length) return;
     tBusy = true;
@@ -1074,8 +1083,8 @@ window.__egAccent()})();</script>
           var e = coverCache[it.g.id];
           if (bl && e && e.sig === it.sig) {
             e.thumbs[it.b] = URL.createObjectURL(bl);
-            var id = (window.CSS && CSS.escape) ? CSS.escape(it.g.id) : String(it.g.id).replace(/["\\]/g, "\\$&");
-            var img = document.querySelector('#grid img[data-cid="' + id + '"]');
+            if (backend && backend.putThumb) backend.putThumb(it.g.id, it.b, bl);
+            var img = document.querySelector('#grid img[data-cid="' + cssId(it.g.id) + '"]');
             if (img && bucketNow() === it.b) img.src = e.thumbs[it.b];
           }
           res();
@@ -1245,8 +1254,9 @@ window.__egAccent()})();</script>
     for (var i = 0; i < nodes.length; i++) nodes[i].hidden = closing;
     savePrefs();
   }
-  var renderQueued = false;
+  var renderQueued = false, renderHold = false, renderDirty = false;
   function renderAll() {
+    if (renderHold) { renderDirty = true; return; }   // busca de capas em andamento: junta várias atualizações numa só
     if (renderQueued) return;
     renderQueued = true;
     (window.requestAnimationFrame || setTimeout)(function () { renderQueued = false; renderAllNow(); });
@@ -1557,12 +1567,13 @@ window.__egAccent()})();</script>
       return new Promise(function (res, rej) {
         if (!window.indexedDB) { rej(new Error("sem idb")); return; }
         var r;
-        try { r = indexedDB.open("endgame", 2); } catch (e) { rej(e); return; }
+        try { r = indexedDB.open("endgame", 3); } catch (e) { rej(e); return; }
         r.onupgradeneeded = function (ev) {
           var db = r.result, t = r.transaction;
           if (!db.objectStoreNames.contains("games")) db.createObjectStore("games", { keyPath: "id" });
           var cs = db.objectStoreNames.contains("covers") ? t.objectStore("covers") : db.createObjectStore("covers");
           var ms = db.objectStoreNames.contains("meta") ? t.objectStore("meta") : db.createObjectStore("meta");
+          if (!db.objectStoreNames.contains("thumbs")) db.createObjectStore("thumbs");
           if (ev.oldVersion === 1) {   // versão anterior guardava a capa dentro do jogo: separa em arquivo
             ms.put(true, "legacyDone");
             var cur = t.objectStore("games").openCursor();
@@ -1582,17 +1593,18 @@ window.__egAccent()})();</script>
     }
     function loadAll() {
       return new Promise(function (res, rej) {
-        var t = IDB.transaction(["games", "covers", "meta"], "readonly"), blobs = {};
-        var gq = t.objectStore("games").getAll(), mq = t.objectStore("meta").get("legacyDone"), cur = t.objectStore("covers").openCursor();
+        var t = IDB.transaction(["games", "covers", "meta", "thumbs"], "readonly"), blobs = {}, th = {};
+        var gq = t.objectStore("games").getAll(), mq = t.objectStore("meta").get("legacyDone"), cur = t.objectStore("covers").openCursor(), tc = t.objectStore("thumbs").openCursor();
         cur.onsuccess = function () { var c = cur.result; if (c) { blobs[c.key] = c.value; c.continue(); } };
-        t.oncomplete = function () { res({ games: gq.result, blobs: blobs, done: mq.result === true }); };
+        tc.onsuccess = function () { var c = tc.result; if (c) { th[c.key] = c.value; c.continue(); } };
+        t.oncomplete = function () { res({ games: gq.result, blobs: blobs, thumbs: th, done: mq.result === true }); };
         t.onerror = t.onabort = function () { rej(t.error || new Error("tx")); };
       });
     }
     function writeTx(fn) {
       return new Promise(function (res, rej) {
-        var t = IDB.transaction(["games", "covers", "meta"], "readwrite");
-        fn(t.objectStore("games"), t.objectStore("covers"), t.objectStore("meta"));
+        var t = IDB.transaction(["games", "covers", "meta", "thumbs"], "readwrite");
+        fn(t.objectStore("games"), t.objectStore("covers"), t.objectStore("meta"), t.objectStore("thumbs"));
         t.oncomplete = function () { res(); };
         t.onerror = t.onabort = function () { rej(t.error || new Error("tx")); };
       });
@@ -1608,9 +1620,11 @@ window.__egAccent()})();</script>
       if (i >= 0) games[i] = item; else games.push(item);
       renderAll();
     }
-    function install(list, blobs) {
+    var sizes = {}, thumbStore = {};   // tamanho de cada capa guardada e miniaturas guardadas (só valem se o tamanho bater)
+    function install(list, blobs, thumbs) {
+      thumbStore = thumbs || {};
       games = list.map(function (d) {
-        if (blobs && blobs[d.id] instanceof Blob) d.cover = URL.createObjectURL(blobs[d.id]);
+        if (blobs && blobs[d.id] instanceof Blob) { d.cover = URL.createObjectURL(blobs[d.id]); sizes[d.id] = blobs[d.id].size; }
         return normalize(d.id, d);
       });
       backend = {
@@ -1623,18 +1637,31 @@ window.__egAccent()})();</script>
           else if (cur && cur.cover === c) blobP = Promise.resolve(undefined);       // capa não mudou
           else blobP = fetch(c).then(function (r) { return r.blob(); });             // capa de um jogo apagado (desfazer)
           return blobP.then(function (bl) {
-            return writeTx(function (gs, cs) {
+            return writeTx(function (gs, cs, ms, ts) {
               gs.put(bare(item));
-              if (bl === null) cs.delete(id); else if (bl) cs.put(bl, id);
+              if (bl === null) { cs.delete(id); ts.delete(id); } else if (bl) { cs.put(bl, id); ts.delete(id); }   // capa nova: miniaturas antigas saem
             }).then(function () {
-              if (bl === null) item.cover = ""; else if (bl) item.cover = URL.createObjectURL(bl);
+              if (bl === null) { item.cover = ""; delete sizes[id]; delete thumbStore[id]; }
+              else if (bl) { item.cover = URL.createObjectURL(bl); sizes[id] = bl.size; delete thumbStore[id]; }
               putGame(id, item);
             });
           }).then(null, fail);
         },
         remove: function (id) {
-          var p = IDB ? writeTx(function (gs, cs) { gs.delete(id); cs.delete(id); }) : lsPersist(games.filter(function (g) { return g.id !== id; }));
+          var p = IDB ? writeTx(function (gs, cs, ms, ts) { gs.delete(id); cs.delete(id); ts.delete(id); }).then(function () { delete sizes[id]; delete thumbStore[id]; }) : lsPersist(games.filter(function (g) { return g.id !== id; }));
           return p.then(function () { games = games.filter(function (g) { return g.id !== id; }); renderAll(); }, fail);
+        },
+        getThumb: function (id, b) { var v = thumbStore[id]; return v && v.n === sizes[id] && v.t && v.t[b] instanceof Blob ? v.t[b] : null; },
+        putThumb: function (id, b, bl) {
+          var n = sizes[id]; if (!IDB || !n) return;
+          try {
+            var t = IDB.transaction("thumbs", "readwrite"), st = t.objectStore("thumbs"), rq = st.get(id);
+            rq.onsuccess = function () {
+              var v = rq.result; if (!v || v.n !== n) v = { n: n, t: {} };
+              v.t[b] = bl; st.put(v, id); thumbStore[id] = v;
+            };
+            t.onerror = t.onabort = function () {};
+          } catch (e) {}
         }
       };
       $("storage-note").textContent = "";
@@ -1649,8 +1676,8 @@ window.__egAccent()})();</script>
       var legacy = all.done ? [] : legacyRead();
       if (all.done) { try { localStorage.removeItem(LS_KEY); } catch (e) {} }
       if (all.games.length || !legacy.length) {
-        if (all.done) { install(all.games, all.blobs); return; }
-        return writeTx(function (gs, cs, ms) { ms.put(true, "legacyDone"); }).then(function () { install(all.games, all.blobs); });
+        if (all.done) { install(all.games, all.blobs, all.thumbs); return; }
+        return writeTx(function (gs, cs, ms) { ms.put(true, "legacyDone"); }).then(function () { install(all.games, all.blobs, all.thumbs); });
       }
       // migração única: copia a lista antiga e só apaga a antiga depois de conferir
       var clean = legacy.filter(function (d) { return d && d.id; }).map(function (d) { return normalize(d.id, d); });
@@ -1662,7 +1689,7 @@ window.__egAccent()})();</script>
         });
       }).then(loadAll).then(function (again) {
         if (again.games.length === clean.length) { try { localStorage.removeItem(LS_KEY); } catch (e) {} }
-        install(again.games, again.blobs);
+        install(again.games, again.blobs, again.thumbs);
       });
     }).catch(function () {
       IDB = null;
@@ -2076,6 +2103,8 @@ window.__egAccent()})();</script>
     if (!SGDB_PROXY || !backend) { ioStatus(prefix + "A busca de capas não está configurada.", !prefix); return Promise.resolve(); }
     covBusy = true;
     if (ui) covOpen();
+    renderHold = true;
+    var flushT = setInterval(function () { if (renderDirty) { renderDirty = false; renderHold = false; renderAll(); renderHold = true; } }, 1500);
     var found = 0, miss = 0, fails = 0, i = 0, n = list.length, halted = false;
     function step() {
       if (i >= n || covCancel || halted) return Promise.resolve();
@@ -2105,7 +2134,10 @@ window.__egAccent()})();</script>
     }, function () {
       if (ui) covFinish("Busca interrompida", "Não foi possível acessar o SteamGridDB. Encontradas até aqui: " + found + ".");
       else ioStatus(prefix + "A busca de capas parou: não foi possível acessar o SteamGridDB. Encontradas até aqui: " + found + ".", true);
-    }).then(function () { covBusy = false; });
+    }).then(function () {
+      covBusy = false; clearInterval(flushT); renderHold = false;
+      if (renderDirty) { renderDirty = false; renderAll(); }
+    });
   }
   $("covers-btn").addEventListener("click", function () { fetchMissingCovers("", null, true); });
 
