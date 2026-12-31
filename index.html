@@ -721,10 +721,22 @@ window.__egAccent()})();</script>
     if (p.indexOf("Retr") === 0) return ["stick", "#f0b44c"];
     return ["pad", "#9aa4c4"];
   }
+  // cada desenho é criado uma vez (um "sprite" escondido) e os ícones só apontam para ele
+  var PI_NS = "http://www.w3.org/2000/svg", PI_TPL = {}, piSprite = null;
   function platIcon(p) {
-    var k = platKind(p), sp = document.createElement("span");
-    sp.className = "pi"; sp.setAttribute("aria-hidden", "true"); sp.style.setProperty("--pc", k[1]);
-    sp.innerHTML = '<svg viewBox="0 0 24 24">' + PI_PATH[k[0]] + "</svg>";
+    var k = platKind(p), t = PI_TPL[k[0]];
+    if (!t) {
+      if (!piSprite) {
+        piSprite = document.createElementNS(PI_NS, "svg");
+        piSprite.setAttribute("aria-hidden", "true"); piSprite.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+        var defs = ""; for (var n in PI_PATH) defs += '<symbol id="pi-' + n + '" viewBox="0 0 24 24">' + PI_PATH[n] + "</symbol>";
+        piSprite.innerHTML = defs; document.body.appendChild(piSprite);
+      }
+      var sv = document.createElementNS(PI_NS, "svg"), us = document.createElementNS(PI_NS, "use");
+      sv.setAttribute("viewBox", "0 0 24 24"); us.setAttribute("href", "#pi-" + k[0]); sv.appendChild(us);
+      t = PI_TPL[k[0]] = document.createElement("span"); t.className = "pi"; t.setAttribute("aria-hidden", "true"); t.appendChild(sv);
+    }
+    var sp = t.cloneNode(true); sp.style.setProperty("--pc", k[1]);
     return sp;
   }
   function withPlat(node, p, text) { node.textContent = ""; node.appendChild(platIcon(p)); node.appendChild(document.createTextNode(text)); return node; }
