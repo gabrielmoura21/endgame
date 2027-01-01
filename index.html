@@ -1,12 +1,4 @@
-<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>[hidden]{display:none!important}</style>
-</head>
-<body>
-<!doctype html>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>[hidden]{display:none!important}</style></head><body><!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -425,6 +417,7 @@ body { background-color: var(--bg); background-image: radial-gradient(900px 520p
 .cover.sc.s10 { --sc: #b794ff; --scg: rgba(150, 160, 255, 0.7); box-shadow: 0 0 0 1px var(--glass-line), 0 0 20px -4px rgba(150, 160, 255, 0.6), 0 10px 26px -14px rgba(0, 0, 0, 0.6); }
 .game:focus-visible .cover.sc { box-shadow: 0 0 0 1px var(--sc), 0 0 28px var(--scg); }
 @media (hover: hover) { .game:hover .cover.sc { box-shadow: 0 0 0 1px var(--sc), 0 0 28px var(--scg); } }
+@media all { .game.tap .cover { transform: translateY(-3px); box-shadow: 0 0 0 1px var(--accent), 0 0 26px var(--glow); } .game.tap .cover.sc { box-shadow: 0 0 0 1px var(--sc), 0 0 28px var(--scg); } }
 .peek { position: absolute; left: 0; right: 0; bottom: 0; padding: 38px 10px 40px; background: linear-gradient(0deg, rgba(8, 10, 14, 0.94) 52%, transparent); color: #eceef4; font-size: 0.76rem; line-height: 1.35; opacity: 0; transform: translateY(6px); transition: opacity 0.18s ease, transform 0.18s ease; pointer-events: none; }
 .peek span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 @media (hover: hover) { .game:hover .peek, .game:focus-visible .peek { opacity: 1; transform: none; } }
@@ -1204,7 +1197,20 @@ window.__egAccent()})();</script>
     var t = document.createElement("p"); t.className = "g-title"; t.textContent = g.title;
     var m = document.createElement("p"); m.className = "g-meta"; withPlat(m, g.platform, g.date ? g.platform + " · " + fmtDay(g.date) : g.platform);
     b.appendChild(cv); b.appendChild(t); b.appendChild(m);
-    b.addEventListener("click", function () { if (canWrite && editMode) openModal(g); else openDetail(g); });
+    var tapT = 0, tapTouch = false;
+    b.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse") return;
+      tapTouch = true; b.classList.add("tap");
+      clearTimeout(tapT); tapT = setTimeout(function () { b.classList.remove("tap"); }, 700);
+    });
+    b.addEventListener("pointercancel", function () { b.classList.remove("tap"); });
+    b.addEventListener("click", function () {
+      var go = function () { if (canWrite && editMode) openModal(g); else openDetail(g); };
+      if (!tapTouch) { go(); return; }
+      tapTouch = false; b.classList.add("tap");
+      clearTimeout(tapT); tapT = setTimeout(function () { b.classList.remove("tap"); }, 450);
+      setTimeout(go, 220);
+    });
     li.appendChild(b);
     return li;
   }
@@ -2389,6 +2395,4 @@ window.__egAccent()})();</script>
 
 </body>
 </html>
-
-</body>
-</html>
+</body></html>
