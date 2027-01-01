@@ -169,7 +169,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .game { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; min-width: 0; }
 .game { cursor: pointer; }
 .cover { position: relative; aspect-ratio: 2 / 3; max-width: 100%; border-radius: 8px; overflow: hidden; background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); transition: transform 0.15s ease, box-shadow 0.15s ease; }
-.game:hover .cover, .game:focus-visible .cover { transform: translateY(-3px); box-shadow: 0 0 0 1px var(--accent), 0 0 26px var(--glow); }
+.game:focus-visible .cover { transform: translateY(-3px); box-shadow: 0 0 0 1px var(--accent), 0 0 26px var(--glow); }
+@media (hover: hover) { .game:hover .cover { transform: translateY(-3px); box-shadow: 0 0 0 1px var(--accent), 0 0 26px var(--glow); } }
 .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 14px; text-align: center; color: #f1f2f7; font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; line-height: 1.25; overflow-wrap: anywhere; }
 .badge { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 6px; background: rgba(10, 12, 16, 0.82); font-weight: 700; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
@@ -278,7 +279,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 /* vidro e neon discreto */
 body { background-color: var(--bg); background-image: radial-gradient(900px 520px at 12% -8%, var(--bg-glow-1), transparent 62%), radial-gradient(760px 480px at 100% 4%, var(--bg-glow-2), transparent 58%); background-repeat: no-repeat; background-attachment: fixed; }
-.topbar { background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); border-bottom: 1px solid var(--glass-line); }
+.topbar { background: var(--glass); -webkit-backdrop-filter: blur(8px) saturate(140%); backdrop-filter: blur(8px) saturate(140%); border-bottom: 1px solid var(--glass-line); }
 .brand { display: flex; align-items: center; gap: 10px; margin: 0 auto 0 0; font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; letter-spacing: 0.26em; text-transform: uppercase; text-shadow: 0 0 18px var(--glow); }
 .brand img { display: block; height: 48px; width: auto; max-width: 100%; filter: drop-shadow(0 0 12px var(--glow-soft)); }
 .chip { display: inline-flex; align-items: center; gap: 6px; }
@@ -303,7 +304,6 @@ body { background-color: var(--bg); background-image: radial-gradient(900px 520p
 .chip { background: var(--glass); border-color: var(--glass-line); }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); box-shadow: 0 0 16px var(--glow-soft); }
 .cover { box-shadow: 0 0 0 1px var(--glass-line), 0 10px 26px -14px rgba(0, 0, 0, 0.6); }
-.badge { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .tile, .panel { background: var(--glass); border-color: var(--glass-line); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .bar { box-shadow: 0 0 14px var(--glow-soft); }
 .hfill { box-shadow: 0 0 10px var(--glow-soft); }
@@ -423,12 +423,13 @@ body { background-color: var(--bg); background-image: radial-gradient(900px 520p
 .cover.sc.s5 { --sc: #ffd23f; --scg: rgba(255, 210, 63, 0.45); }
 .cover.sc.s7 { --sc: #4ade80; --scg: rgba(74, 222, 128, 0.45); }
 .cover.sc.s10 { --sc: #b794ff; --scg: rgba(150, 160, 255, 0.7); box-shadow: 0 0 0 1px var(--glass-line), 0 0 20px -4px rgba(150, 160, 255, 0.6), 0 10px 26px -14px rgba(0, 0, 0, 0.6); }
-.game:hover .cover.sc, .game:focus-visible .cover.sc { box-shadow: 0 0 0 1px var(--sc), 0 0 28px var(--scg); }
+.game:focus-visible .cover.sc { box-shadow: 0 0 0 1px var(--sc), 0 0 28px var(--scg); }
+@media (hover: hover) { .game:hover .cover.sc { box-shadow: 0 0 0 1px var(--sc), 0 0 28px var(--scg); } }
 .peek { position: absolute; left: 0; right: 0; bottom: 0; padding: 38px 10px 40px; background: linear-gradient(0deg, rgba(8, 10, 14, 0.94) 52%, transparent); color: #eceef4; font-size: 0.76rem; line-height: 1.35; opacity: 0; transform: translateY(6px); transition: opacity 0.18s ease, transform 0.18s ease; pointer-events: none; }
 .peek span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 @media (hover: hover) { .game:hover .peek, .game:focus-visible .peek { opacity: 1; transform: none; } }
 .editing .peek { display: none; }
-.tag-st.ico { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border-radius: 7px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.tag-st.ico { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border-radius: 7px; }
 .tag-st.ico svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .sheet { position: relative; overflow: hidden; isolation: isolate; }
 .sheet-bg { position: absolute; inset: -50px; z-index: -1; background-size: cover; background-position: center; filter: blur(36px) saturate(1.5); opacity: 0.5; pointer-events: none; }
@@ -1158,10 +1159,32 @@ window.__egAccent()})();</script>
     });
   }
   function cardSig(g) { return [g.title, g.platform, g.status, g.date, g.rating, g.review, g.createdAt, g.example ? 1 : 0, coverSig(g)].join("\u0001"); }
+  // cards a mais de ~3 telas de distância ficam "guardados": o conteúdo sai da página e a altura é mantida
+  var parkObs = null;
+  function parkCard(li) {
+    if (li._p || !li.firstChild) return;
+    var h = li.offsetHeight; if (!h) return;          // oculto (prateleira recolhida): não mexe
+    var fr = document.createDocumentFragment();
+    while (li.firstChild) fr.appendChild(li.firstChild);
+    li._p = fr; li.style.height = h + "px";
+  }
+  function unparkCard(li) {
+    if (!li._p) return;
+    li.appendChild(li._p); li._p = null; li.style.height = "";
+    var im = li.querySelector("img[data-cid]");
+    if (im && li._g && li._g.cover) { var u = coverSrc(li._g); if (im.src !== u) im.src = u; if (li._g.cover) queueThumb(li._g); }
+  }
+  function watchCard(li) { if (parkObs) parkObs.observe(li); }
+  function resetParking() {                              // ao mudar o tamanho da tela as alturas guardadas deixam de valer
+    if (!parkObs) return;
+    for (var id in cardCache) { var l = cardCache[id].li; if (l._p) { unparkCard(l); parkObs.unobserve(l); parkObs.observe(l); } }
+  }
+  var parkT = null;
+  window.addEventListener("resize", function () { clearTimeout(parkT); parkT = setTimeout(resetParking, 250); });
   function cardFor(g, rise) {
     var sig = cardSig(g), c = cardCache[g.id];
-    if (c && c.sig === sig) { c.li.classList.remove("rise"); return c.li; }
-    var li = buildCard(g, rise);
+    if (c && c.sig === sig) { unparkCard(c.li); c.li._g = g; c.li.classList.remove("rise"); return c.li; }
+    var li = buildCard(g, rise); li._g = g;
     cardCache[g.id] = { sig: sig, li: li };
     return li;
   }
@@ -1192,7 +1215,13 @@ window.__egAccent()})();</script>
   }
 
   function renderGrid() {
-    var ul = $("grid"); ul.innerHTML = ""; ul.className = "grid"; ul.removeAttribute("aria-busy");
+    var ul = $("grid");
+    if (parkObs) { parkObs.disconnect(); parkObs = null; }
+    for (var pid in cardCache) unparkCard(cardCache[pid].li);   // devolve o conteúdo antes de remontar a grade
+    ul.innerHTML = ""; ul.className = "grid"; ul.removeAttribute("aria-busy");
+    if ("IntersectionObserver" in window) parkObs = new IntersectionObserver(function (en) {
+      en.forEach(function (e) { if (e.isIntersecting) unparkCard(e.target); else parkCard(e.target); });
+    }, { rootMargin: "3000px 0px" });
     var yn = $("year-nav"); yn.hidden = true; yn.innerHTML = "";
     function empty(title, text, withBtn) {
       var li = document.createElement("li"); li.className = "empty";
@@ -1278,7 +1307,8 @@ window.__egAccent()})();</script>
       var end = Math.min(list.length, pos + max);
       for (; pos < end; pos++) {
         var g = list[pos];
-        holder(g).appendChild(cardFor(g, intro && introN < 15 ? introN++ : -1));
+        var cli = cardFor(g, intro && introN < 15 ? introN++ : -1);
+        holder(g).appendChild(cli); watchCard(cli);
         if (g.cover) queueThumb(g);
       }
       if (pos >= list.length) stopMore();
